@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>The Backyard | Smith House</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Share Tech Mono', monospace; }
+
+    .hud-nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.75rem 1.5rem;
+      background: rgba(5,18,8,0.9);
+      border-bottom: 1px solid rgba(74,200,100,0.3);
+      backdrop-filter: blur(4px);
+    }
+    .hud-logo { color: #5dfc7a; letter-spacing: 0.2em; font-size: 1rem; text-decoration: none; font-family: 'Oswald', sans-serif; font-weight: 700; }
+    .hud-links { display: flex; gap: 1.25rem; list-style: none; }
+    .hud-links a { color: rgba(180,240,190,0.7); font-size: 0.78rem; letter-spacing: 0.1em; text-decoration: none; transition: color 0.2s; }
+    .hud-links a:hover { color: #5dfc7a; }
+    .hud-links .hud-cta { color: #a8e63d; }
+
+    #c {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+    }
+
+    .hud-crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 14px; height: 14px; pointer-events: none; z-index: 40;
+    }
+    .hud-crosshair::before, .hud-crosshair::after {
+      content: ''; position: absolute; background: rgba(93,252,122,0.8);
+    }
+    .hud-crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+    .hud-crosshair::after  { width: 100%; height: 2px; top: 50%; transform: translateY(-50%); }
+
+    .controls-hint {
+      position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+      background: rgba(5,18,8,0.85); border: 1px solid rgba(74,200,100,0.35);
+      color: rgba(180,240,190,0.85); padding: 0.5rem 1.25rem; border-radius: 3px;
+      font-size: 0.7rem; letter-spacing: 0.12em; z-index: 40; white-space: nowrap; pointer-events: none;
+    }
+
+    .lock-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(3,12,5,0.93);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1.25rem; cursor: pointer;
+    }
+    .lock-overlay h2 {
+      color: #5dfc7a; font-family: 'Oswald', sans-serif;
+      font-size: clamp(2rem,7vw,4rem); letter-spacing: 0.15em; text-align: center;
+      text-shadow: 0 0 40px rgba(93,252,122,0.45);
+    }
+    .lock-overlay p  { color: rgba(180,240,190,0.6); font-size: 0.85rem; letter-spacing: 0.2em; text-align: center; }
+    .lock-btn {
+      background: #2a7a3a; color: #e8ffe8; border: none; border-radius: 2px;
+      padding: 0.8rem 2.5rem; font-family: 'Oswald', sans-serif; font-weight: 600;
+      font-size: 1rem; letter-spacing: 0.2em; cursor: pointer; transition: background 0.2s;
+      margin-top: 0.5rem; text-transform: uppercase;
+    }
+    .lock-btn:hover { background: #5dfc7a; color: #030c05; }
+    .esc-note { font-size: 0.7rem; color: rgba(180,240,190,0.28); letter-spacing: 0.2em; }
+    .lock-btn-exit {
+      display: block; text-decoration: none; text-align: center;
+      width: 260px; padding: 0.65rem 0;
+      font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 0.85rem;
+      letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer;
+      border-radius: 2px; background: transparent;
+      color: rgba(180,240,190,0.55); border: 1px solid rgba(93,252,122,0.25);
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .lock-btn-exit:hover { color: #5dfc7a; border-color: #5dfc7a; }
+    .lock-overlay-btns { display: flex; flex-direction: column; gap: 0.75rem; align-items: center; }
+
+    .interact-popup {
+      position: fixed; top: 38%; left: 50%; transform: translateX(-50%);
+      background: rgba(3,12,5,0.96); border: 1px solid #2a7a3a;
+      color: #b4f0be; padding: 1.25rem 2rem; border-radius: 4px;
+      max-width: 360px; text-align: center; z-index: 50; display: none; pointer-events: none;
+    }
+    .interact-popup h3 { color: #5dfc7a; font-family: 'Oswald', sans-serif; font-size: 1.1rem; letter-spacing: 0.15em; margin-bottom: 0.5rem; }
+    .interact-popup p  { color: rgba(180,240,190,0.82); font-size: 0.82rem; line-height: 1.65; }
+
+    .interact-hint {
+      position: fixed; bottom: 5rem; left: 50%; transform: translateX(-50%);
+      background: rgba(3,12,5,0.82); border: 1px solid rgba(93,252,122,0.4); color: #5dfc7a;
+      padding: 0.35rem 1rem; border-radius: 2px; font-size: 0.7rem; letter-spacing: 0.15em;
+      z-index: 40; display: none; pointer-events: none;
+    }
+
+    .crt-overlay {
+      position: fixed; inset: 0; z-index: 35; pointer-events: none;
+      background: repeating-linear-gradient(0deg,
+        rgba(0,0,0,0.055) 0px, rgba(0,0,0,0.055) 1px, transparent 1px, transparent 3px);
+    }
+    .crt-overlay::after {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,0.48) 100%);
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="hud-nav">
+    <a href="../index.html" class="hud-logo">SMITH HOUSE</a>
+    <ul class="hud-links">
+      <li><a href="../index.html">Home</a></li>
+      <li><a href="experience.html" class="hud-cta">The Backyard</a></li>
+      <li><a href="about.html">About</a></li>
+      <li><a href="gallery.html">Gallery</a></li>
+      <li><a href="booking.html">Book Us</a></li>
+    </ul>
+  </nav>
+
+  <canvas id="c"></canvas>
+  <div class="crt-overlay"></div>
+  <div class="hud-crosshair"></div>
+  <div class="controls-hint">WASD · MOVE &nbsp;|&nbsp; MOUSE · LOOK &nbsp;|&nbsp; E · INTERACT &nbsp;|&nbsp; ESC · MENU</div>
+
+  <!-- Entry / Pause overlay -->
+  <div class="lock-overlay" id="lockOverlay">
+    <h2 id="overlayTitle">SMITH HOUSE</h2>
+    <p id="overlaySubtitle">BACKYARD EXPERIENCE</p>
+    <button class="lock-btn" id="enterBtn">ENTER THE BACKYARD</button>
+    <a href="../index.html" class="lock-btn-exit" id="exitBtn" style="display:none">← EXIT TO MAIN SITE</a>
+    <p class="esc-note" id="escNote">CLICK TO CAPTURE MOUSE · ESC TO PAUSE</p>
+  </div>
+
+  <div class="interact-popup" id="interactPopup">
+    <h3 id="popupTitle">OBJECT</h3>
+    <p id="popupBody">Description here.</p>
+  </div>
+  <div class="interact-hint" id="interactHint">[ E ] INTERACT</div>
+
+  <!-- Audio indicator -->
+  <div id="audioHUD" style="display:none;position:fixed;top:5rem;right:1.5rem;z-index:40;background:rgba(3,12,5,0.8);border:1px solid rgba(93,252,122,0.25);color:rgba(180,240,190,0.7);padding:0.35rem 0.85rem;border-radius:3px;font-size:0.68rem;letter-spacing:0.15em;pointer-events:none;">
+    ♪ LIVE FROM THE STAGE
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+    import { GLTFLoader }          from 'three/addons/loaders/GLTFLoader.js';
+
+    // ── RESOLUTION (640x480 = PS1/N64 sweet spot) ─────────
+    const RES_W = 640, RES_H = 480;
+
+    // ── RENDERER ──────────────────────────────────────────
+    const canvas   = document.getElementById('c');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+    renderer.setSize(RES_W, RES_H, false);
+    renderer.shadowMap.enabled = false;
+    canvas.style.width  = '100vw';
+    canvas.style.height = '100vh';
+
+    // ── SCENE ─────────────────────────────────────────────
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020806);
+    scene.fog = new THREE.Fog(0x020806, 22, 52);
+
+    // ── CAMERA ────────────────────────────────────────────
+    const camera = new THREE.PerspectiveCamera(72, RES_W / RES_H, 0.1, 55);
+    camera.position.set(0, 1.7, 8);
+
+    // ── MATERIAL HELPERS ──────────────────────────────────
+    function mat(color) {
+      return new THREE.MeshLambertMaterial({ color, flatShading: true });
+    }
+
+    function checkerTex(c1, c2, size) {
+      const d = new Uint8Array(size * size * 4);
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const i = (y*size+x)*4, c = ((x+y)%2===0) ? c1 : c2;
+        d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2]; d[i+3]=255;
+      }
+      const t = new THREE.DataTexture(d, size, size, THREE.RGBAFormat);
+      t.needsUpdate = true; t.minFilter = t.magFilter = THREE.NearestFilter;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    }
+
+    function noiseTex(w, h, r, g, b, v) {
+      const d = new Uint8Array(w*h*4);
+      for (let i = 0; i < w*h; i++) {
+        const n = Math.random()*v;
+        d[i*4]=Math.min(255,r+n); d[i*4+1]=Math.min(255,g+n*0.7);
+        d[i*4+2]=Math.min(255,b+n*0.3); d[i*4+3]=255;
+      }
+      const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat);
+      t.needsUpdate = true; t.minFilter = t.magFilter = THREE.NearestFilter;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return t;
+    }
+
+    function texMat(color, tex) {
+      tex.minFilter = tex.magFilter = THREE.NearestFilter;
+      return new THREE.MeshLambertMaterial({ color, map: tex, flatShading: true });
+    }
+
+    const grassTex = checkerTex([18,68,20],[12,52,16], 8);
+    const woodTex  = noiseTex(8,8, 88,50,16, 28);
+    const concTex  = noiseTex(8,8, 78,76,70, 12);
+
+    // ── SKYBOX ────────────────────────────────────────────
+    const skyMats = [0x040b06,0x040b06,0x030d12,0x020503,0x040b06,0x040b06].map(c =>
+      new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide })
+    );
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(100,100,100), skyMats));
+
+    // Stars
+    {
+      const verts = new Float32Array(500*3);
+      for (let i = 0; i < 500; i++) {
+        const th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1), r = 47;
+        verts[i*3]   = r*Math.sin(ph)*Math.cos(th);
+        verts[i*3+1] = Math.abs(r*Math.cos(ph))*0.75 + 4;
+        verts[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(verts,3));
+      scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xddfff0, size: 0.13 })));
+    }
+
+    // ── LIGHTS ────────────────────────────────────────────
+    scene.add(new THREE.AmbientLight(0x0c1e10, 1.0));
+    scene.add(new THREE.HemisphereLight(0x0a1f14, 0x071005, 0.75));
+
+    const moonLight = new THREE.DirectionalLight(0x99ccaa, 0.8);
+    moonLight.position.set(12,20,8);
+    scene.add(moonLight);
+
+    // String lights — 6 point lights
+    const SL_POS = [[-6,4,-2],[-2,4.8,0],[2,4.8,0],[6,4,-2],[-4,4.3,4],[4,4.3,4]];
+    const stringLights = [];
+    SL_POS.forEach(([x,y,z]) => {
+      const pl = new THREE.PointLight(0x44cc66, 1.0, 9);
+      pl.position.set(x,y,z); scene.add(pl); stringLights.push(pl);
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07,4,4),
+        new THREE.MeshBasicMaterial({ color: 0x88ffaa })
+      );
+      bulb.position.set(x,y,z); scene.add(bulb);
+    });
+
+    // Wire catenary
+    function wire(p1, p2) {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(...p1),
+        new THREE.Vector3((p1[0]+p2[0])/2, (p1[1]+p2[1])/2-0.35, (p1[2]+p2[2])/2),
+        new THREE.Vector3(...p2)
+      );
+      scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(curve.getPoints(10)),
+        new THREE.LineBasicMaterial({ color: 0x1a2a1a })
+      ));
+    }
+    for (let i=0; i<SL_POS.length-1; i++) wire(SL_POS[i], SL_POS[i+1]);
+
+    const stageSpot = new THREE.SpotLight(0x44ff88, 5, 22, Math.PI/7, 0.35);
+    stageSpot.position.set(0,9,-8);
+    stageSpot.target.position.set(0,0.6,-5);
+    scene.add(stageSpot); scene.add(stageSpot.target);
+
+    const stageSpot2 = new THREE.SpotLight(0x00ffaa, 3, 18, Math.PI/8, 0.4);
+    stageSpot2.position.set(-4,8,-7);
+    stageSpot2.target.position.set(0,0.5,-5);
+    scene.add(stageSpot2); scene.add(stageSpot2.target);
+
+    const barLight = new THREE.PointLight(0x66ff88, 1.8, 7);
+    barLight.position.set(9,2.5,2); scene.add(barLight);
+
+    // ── GROUND ────────────────────────────────────────────
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(50,50), texMat(0x1a4a1a, grassTex));
+    ground.rotation.x = -Math.PI/2; scene.add(ground);
+
+    const patio = new THREE.Mesh(new THREE.PlaneGeometry(14,10), texMat(0x505048, concTex));
+    patio.rotation.x = -Math.PI/2; patio.position.set(0,0.01,-2); scene.add(patio);
+
+    // ── FENCE ─────────────────────────────────────────────
+    function post(x,z) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.12,1.5,0.12), texMat(0x3a2008,woodTex));
+      m.position.set(x,0.75,z); scene.add(m);
+    }
+    function fenceRail(x1,z1,x2,z2) {
+      const dx=x2-x1, dz=z2-z1, len=Math.sqrt(dx*dx+dz*dz);
+      const angle = Math.atan2(dz,dx);
+      [1.0,1.35].forEach(y => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(len,0.07,0.06), texMat(0x2e1805,woodTex));
+        m.position.set((x1+x2)/2,y,(z1+z2)/2); m.rotation.y=angle; scene.add(m);
+      });
+    }
+    for(let x=-12;x<=12;x+=2) post(x,-13);
+    for(let z=-13;z<=12;z+=2) { post(-12,z); post(12,z); }
+    fenceRail(-12,-13,12,-13); fenceRail(-12,-13,-12,12); fenceRail(12,-13,12,12);
+
+    // ── STAGE ─────────────────────────────────────────────
+    function add(mesh) { scene.add(mesh); return mesh; }
+
+    const stagePlatform = add(new THREE.Mesh(new THREE.BoxGeometry(10,0.6,5), texMat(0x3a2010,woodTex)));
+    stagePlatform.position.set(0,0.3,-8);
+    stagePlatform.userData = { interactive:true, title:'THE STAGE', body:'Full PA, monitors, and backline. Room for a 5-piece band. Shows at 8PM, soundcheck at 6:30.' };
+
+    const stageBack = add(new THREE.Mesh(new THREE.BoxGeometry(10,4,0.3), mat(0x0f0a04)));
+    stageBack.position.set(0,2.3,-10.5);
+
+    [-5.15,5.15].forEach(x => {
+      const w = add(new THREE.Mesh(new THREE.BoxGeometry(0.3,3,5), mat(0x0f0a04)));
+      w.position.set(x,1.9,-8);
+    });
+
+    [[-3.5,1.3,-8.5],[3.5,1.3,-8.5]].forEach(([x,y,z]) => {
+      const spk = add(new THREE.Mesh(new THREE.BoxGeometry(0.9,1.1,0.6), mat(0x0d0d0d)));
+      spk.position.set(x,y,z);
+      const cone = add(new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.32,0.05,8), mat(0x252525)));
+      cone.position.set(x,y,z+0.28); cone.rotation.x=Math.PI/2;
+    });
+
+    const micStand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.05,1.5,5), mat(0x1a1a1a)));
+    micStand.position.set(0,1.35,-8.2);
+    const micHead = add(new THREE.Mesh(new THREE.SphereGeometry(0.09,5,5), mat(0x282828)));
+    micHead.position.set(0,2.1,-8.2);
+
+    [[-1.5,0.65,-7],[1.5,0.65,-7]].forEach(([x,y,z]) => {
+      const mn = add(new THREE.Mesh(new THREE.BoxGeometry(0.7,0.3,0.45), mat(0x0d0d0d)));
+      mn.position.set(x,y,z); mn.rotation.x=-0.3;
+    });
+
+    // Drums
+    const drumBase = add(new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.18,8), mat(0x991100)));
+    drumBase.position.set(0,0.69,-9);
+    const snare = add(new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.16,8), mat(0x777777)));
+    snare.position.set(-0.55,0.76,-8.6);
+    [[0.6,0.9,-9],[-0.8,0.85,-9],[0,1.0,-9.2]].forEach(([x,y,z]) => {
+      const cym = add(new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.03,8), mat(0xa88000)));
+      cym.position.set(x,y,z);
+    });
+
+    // ── LED BOARD — InstancedMesh (1 draw call for 180 pixels) ──
+    const ledBoard = add(new THREE.Mesh(new THREE.BoxGeometry(6,1.4,0.15), mat(0x040404)));
+    ledBoard.position.set(0,3.6,-10.4);
+    ledBoard.userData = { interactive:true, title:'LED DISPLAY', body:"Tonight: The Velvet Foxes @ 9PM. No cover, just show up. Doors at 7." };
+
+    const LED_COLS=30, LED_ROWS=6;
+    const ledIM = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.15,0.15,0.04),
+      new THREE.MeshBasicMaterial(),
+      LED_COLS*LED_ROWS
+    );
+    ledIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const _dummy = new THREE.Object3D();
+    for (let c=0; c<LED_COLS; c++) for (let r=0; r<LED_ROWS; r++) {
+      _dummy.position.set(-2.5+c*0.18, 3.28+r*0.18, -10.31);
+      _dummy.updateMatrix();
+      ledIM.setMatrixAt(c*LED_ROWS+r, _dummy.matrix);
+    }
+    ledIM.instanceMatrix.needsUpdate = true;
+    scene.add(ledIM);
+
+    const LED_PAL = [
+      new THREE.Color(0x00ff44), new THREE.Color(0x44ff00),
+      new THREE.Color(0x00ffaa), new THREE.Color(0x88ff00),
+      new THREE.Color(0x00cc44), new THREE.Color(0x44cc00),
+    ];
+    const _offColor = new THREE.Color(0x040804);
+    const _tmpColor = new THREE.Color();
+
+    // ── BAR ───────────────────────────────────────────────
+    const barCounter = add(new THREE.Mesh(new THREE.BoxGeometry(5,1.1,1.2), texMat(0x4a2808,woodTex)));
+    barCounter.position.set(9,0.55,2);
+    barCounter.userData = { interactive:true, title:'THE BAR', body:'Cold beers & house cocktails. $5 domestics · $8 craft · $10 cocktails. Tip your bartender!' };
+
+    const barTop = add(new THREE.Mesh(new THREE.BoxGeometry(5.3,0.1,1.4), texMat(0x2e1204,woodTex)));
+    barTop.position.set(9,1.1,2);
+
+    const bottleColors=[0x1a3388,0x1a7733,0x771a11,0x116644,0x551177];
+    for(let i=0;i<8;i++) {
+      const b = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,0.45,5), mat(bottleColors[i%5])));
+      b.position.set(7.2+i*0.4,1.3,1.5);
+      const n = add(new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.045,0.2,5), mat(bottleColors[i%5])));
+      n.position.set(7.2+i*0.4,1.6,1.5);
+    }
+    for(let i=0;i<4;i++) {
+      const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.85,5), mat(0x1a1a1a)));
+      leg.position.set(7.4+i*0.8,0.43,2.9);
+      const seat = add(new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.07,7), mat(0x1a5520)));
+      seat.position.set(7.4+i*0.8,0.88,2.9);
+    }
+
+    // ── CORNHOLE — loaded from cornholeboard.glb ──────────
+    {
+      const chPositions = [
+        { x:-4, z:5.5, ry: 0 },
+        { x:-4, z:10.5, ry: Math.PI },
+      ];
+      const interactData = { interactive:true, title:'CORNHOLE', body:'Pre-show tradition. First to 21 wins. Bags are next to the boards.' };
+
+      const gltfLoader = new GLTFLoader();
+      gltfLoader.load(
+        '../models/cornholeboard.glb',
+        (gltf) => {
+          chPositions.forEach(({ x, z, ry }) => {
+            const board = gltf.scene.clone();
+            board.scale.set(0.33, 0.33, 0.33);
+            board.position.set(x, -0.3, z);
+            board.rotation.y = ry;
+            // Flat-shade all meshes to match PS1 aesthetic
+            board.traverse(child => {
+              if (child.isMesh) {
+                child.material = child.material.clone();
+                child.material.flatShading = true;
+                child.material.needsUpdate = true;
+                child.userData = interactData;
+              }
+            });
+            scene.add(board);
+          });
+          // Update interactables list to include loaded meshes
+          scene.traverse(c => {
+            if (c.isMesh && c.userData.interactive && !interactables.includes(c)) {
+              interactables.push(c);
+            }
+          });
+        },
+        undefined,
+        (err) => {
+          console.warn('cornholeboard.glb failed to load, using placeholder:', err);
+          // Fallback to plain boxes if model missing
+          chPositions.forEach(({ x, z, ry }) => {
+            const bd = add(new THREE.Mesh(new THREE.BoxGeometry(0.6,0.05,1.0), mat(0x114499)));
+            bd.position.set(x,0.35,z); bd.rotation.y=ry; bd.rotation.x=0.22;
+            bd.userData = interactData;
+          });
+        }
+      );
+    }
+
+    // ── TABLES ────────────────────────────────────────────
+    function table(x,z) {
+      add(new THREE.Mesh(new THREE.BoxGeometry(1.8,0.08,0.8), texMat(0x3d2006,woodTex))).position.set(x,0.75,z);
+      [[-0.7,0],[0.7,0]].forEach(([dx]) => {
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.06,0.75,0.8), texMat(0x2e1804,woodTex))).position.set(x+dx,0.375,z);
+      });
+      [-0.55,0.55].forEach(dz => {
+        add(new THREE.Mesh(new THREE.BoxGeometry(1.8,0.07,0.3), texMat(0x2e1804,woodTex))).position.set(x,0.55,z+dz);
+      });
+    }
+    table(3,4); table(5,6); table(2,7); table(-2,4); table(0,6);
+
+    // ── FIRE PIT ──────────────────────────────────────────
+    const firePit = add(new THREE.Mesh(new THREE.TorusGeometry(0.55,0.1,5,10), mat(0x2a2a2a)));
+    firePit.rotation.x=Math.PI/2; firePit.position.set(-4,0.1,8);
+    firePit.userData={ interactive:true, title:'FIRE PIT', body:'Lit every show night. Stick around for the afterparty — fire goes till midnight.' };
+
+    [[0,0,0.28],[0.25,-0.05,-0.14],[-0.25,-0.05,-0.14]].forEach(([dx,dy,dz]) => {
+      const log = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,0.75,5), texMat(0x2e1604,woodTex)));
+      log.position.set(-4+dx,0.1+dy,8+dz);
+      log.rotation.z=Math.PI/2+Math.random()*0.4; log.rotation.y=Math.random()*Math.PI;
+    });
+
+    const flameMat1 = new THREE.MeshBasicMaterial({ color: 0xff2200 });
+    const flameMat2 = new THREE.MeshBasicMaterial({ color: 0xff5500 });
+    const flames = [];
+    for(let i=0;i<4;i++) {
+      const f = add(new THREE.Mesh(
+        new THREE.ConeGeometry(0.07+Math.random()*0.06, 0.35+Math.random()*0.25, 4),
+        i%2===0 ? flameMat1 : flameMat2
+      ));
+      f.position.set(-4+(Math.random()-0.5)*0.28, 0.32, 8+(Math.random()-0.5)*0.28);
+      f.userData.baseY=f.position.y; f.userData.phase=Math.random()*Math.PI*2;
+      flames.push(f);
+    }
+    const fireGlow = new THREE.PointLight(0x44ff22, 2.5, 8);
+    fireGlow.position.set(-4,0.9,8); scene.add(fireGlow);
+
+    // ── TREES ─────────────────────────────────────────────
+    function tree(x,z) {
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,1.8,5), texMat(0x2e1a06,woodTex))).position.set(x,0.9,z);
+      [[0,2.2,0],[0,3.0,0],[0,3.6,0]].forEach(([dx,dy,dz],i)=>{
+        add(new THREE.Mesh(new THREE.ConeGeometry(1.0-i*0.25,1.1-i*0.1,6), mat(0x0d4010+i*0x021800))).position.set(x+dx,dy,z+dz);
+      });
+    }
+    [[-11,3],[-11,7],[-11,-5],[11,3],[11,7],[11,-5],[3,-12],[-3,-12],[7,-12]].forEach(([x,z])=>tree(x,z));
+
+    // ── EXTRA PROPS ───────────────────────────────────────
+    [[6,10],[-6,10],[10,-2]].forEach(([x,z])=>{
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.17,0.65,7), mat(0x151515))).position.set(x,0.33,z);
+    });
+    add(new THREE.Mesh(new THREE.BoxGeometry(0.8,0.5,0.5), mat(0x0a3a88))).position.set(7.5,0.25,3.5);
+
+    [[-3,7,-10.3],[3,7,-10.3]].forEach(([x,y,z])=>{
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,y,5), mat(0x0d0d0d))).position.set(x,y/2,z);
+      const head = add(new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.08,0.3,6), mat(0x080808)));
+      head.position.set(x,y,z); head.rotation.x=Math.PI/4;
+    });
+
+    [[-2,0.6,-9.8],[2,0.6,-9.8]].forEach(([x,y,z])=>{
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.7,0.6,0.5), mat(0x0a0a0a))).position.set(x,y,z);
+    });
+
+    [[1,0,-4],[-1,0,-4],[2.5,0,-3.5],[-2,0,-3],[0,0,-5],[3,0,-4.5],[-3.5,0,-4]].forEach(([x,,z])=>{
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.35,0.7,0.2), mat(0x0e160e))).position.set(x,1.1,z);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.28,0.28,0.25), mat(0x8a6040))).position.set(x,1.6,z);
+    });
+
+    // ── JUKEBOX (replace with .glb) ───────────────────────
+    const jukebox = add(new THREE.Mesh(new THREE.BoxGeometry(0.7,1.3,0.4), mat(0x221100)));
+    jukebox.position.set(-9,0.7,5);
+    jukebox.userData={ interactive:true, title:'JUKEBOX', body:'[ Swap with your Blender .glb ] Plays between sets. Classic rock to country — drop a dollar and pick a song.' };
+    add(new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.35,7), mat(0x160a00))).position.set(-9,1.52,5);
+    const jukeScreen = add(new THREE.Mesh(new THREE.BoxGeometry(0.45,0.3,0.02), new THREE.MeshBasicMaterial({ color: 0x22ff66 })));
+    jukeScreen.position.set(-9,0.85,5.21);
+    const jukeGlow = new THREE.PointLight(0x22ff66, 1.5, 4);
+    jukeGlow.position.set(-9,1.2,5); scene.add(jukeGlow);
+
+    // ── PRE-COMPUTE interactables (ONCE, not per frame) ───
+    const interactables = scene.children.filter(c => c.userData && c.userData.interactive);
+
+    // ── POSITIONAL AUDIO — stage music ────────────────────
+    // Uses Web Audio API via Three.js AudioListener.
+    // Audio only starts after user gesture (pointer lock click) — browser policy.
+    // To use your own track: swap the src URL below for a relative path like '../audio/show.mp3'
+    const audioListener = new THREE.AudioListener();
+    camera.add(audioListener);
+
+    const stageAudio = new THREE.PositionalAudio(audioListener);
+    // Place the audio source at center stage, ear height
+    const audioSource = new THREE.Object3D();
+    audioSource.position.set(0, 1.5, -8);
+    audioSource.add(stageAudio);
+    scene.add(audioSource);
+
+    // Positional audio rolloff — loud up close, fades to silence ~25 units away
+    stageAudio.setRefDistance(3);        // full volume within 3 units of stage
+    stageAudio.setRolloffFactor(1.8);    // how fast it fades
+    stageAudio.setMaxDistance(25);       // completely silent beyond this
+    stageAudio.setLoop(true);
+    stageAudio.setVolume(0.9);
+
+    // Small invisible visual marker so raycaster can ignore it
+    // (audio source is positional, no mesh needed)
+
+    let audioLoaded = false;
+    let audioStarted = false;
+
+    function startAudio() {
+      if (audioStarted) return;
+      // Resume AudioContext if suspended (browser autoplay policy)
+      if (audioListener.context.state === 'suspended') {
+        audioListener.context.resume();
+      }
+      if (!audioLoaded) return;
+      stageAudio.play();
+      audioStarted = true;
+    }
+
+    // Load audio — swap this URL for your own mp3/ogg file
+    // Using a royalty-free looping ambient crowd+music track
+    const audioLoader = new THREE.AudioLoader();
+    audioLoader.load(
+      '../audio/Cuddle Death.wav',
+      (buffer) => {
+        stageAudio.setBuffer(buffer);
+        audioLoaded = true;
+        if (hasEntered) startAudio();
+      },
+      undefined,
+      (err) => { console.warn('Could not load Cuddle Death.wav — check it is in the /audio/ folder:', err); }
+    );
+
+    // HUD audio indicator
+    const audioHUD = document.getElementById('audioHUD');
+
+    // ── POINTER LOCK CONTROLS ─────────────────────────────
+    const controls = new PointerLockControls(camera, renderer.domElement);
+    controls.pointerSpeed = 0.6;   // lower = less sensitive, prevents spike on lock
+    scene.add(controls.getObject());
+
+    const lockOverlay    = document.getElementById('lockOverlay');
+    const overlayTitle   = document.getElementById('overlayTitle');
+    const overlaySubtitle= document.getElementById('overlaySubtitle');
+    const exitBtn        = document.getElementById('exitBtn');
+    const escNote        = document.getElementById('escNote');
+    let hasEntered = false;
+
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      requestAnimationFrame(() => controls.lock());
+    });
+    controls.addEventListener('lock', () => {
+      hasEntered = true;
+      lockOverlay.style.display = 'none';
+      startAudio();  // start stage music when player enters
+      if (audioHUD) audioHUD.style.display = 'block';
+    });
+    controls.addEventListener('unlock', () => {
+      for (const k in keys) keys[k] = false;
+      // Pause music while in pause menu
+      if (stageAudio.isPlaying) stageAudio.pause();
+      audioStarted = false; // allow restart on resume
+      if (hasEntered) {
+        overlayTitle.textContent    = 'PAUSED';
+        overlaySubtitle.textContent = 'SMITH HOUSE · BACKYARD';
+        document.getElementById('enterBtn').textContent = 'RESUME';
+        exitBtn.style.display = 'block';
+        escNote.style.display = 'none';
+      }
+      lockOverlay.style.display = 'flex';
+    });
+
+    const keys = {};
+    document.addEventListener('keydown', e => { keys[e.code]=true; });
+    document.addEventListener('keyup',   e => { keys[e.code]=false; });
+
+    // ── INTERACTION ───────────────────────────────────────
+    const raycaster     = new THREE.Raycaster();
+    const _rayDir       = new THREE.Vector3();   // reused every frame
+    const interactPopup = document.getElementById('interactPopup');
+    const popupTitle    = document.getElementById('popupTitle');
+    const popupBody     = document.getElementById('popupBody');
+    const interactHint  = document.getElementById('interactHint');
+    let nearTarget  = null;
+    let popupTimer  = null;
+
+    document.addEventListener('keydown', e => {
+      if (e.code==='KeyE' && nearTarget && controls.isLocked) {
+        popupTitle.textContent = nearTarget.title;
+        popupBody.textContent  = nearTarget.body;
+        interactPopup.style.display = 'block';
+        if (popupTimer) clearTimeout(popupTimer);
+        popupTimer = setTimeout(() => { interactPopup.style.display='none'; }, 4500);
+      }
+    });
+
+    // ── COLLISION ─────────────────────────────────────────
+    const colliders = [
+      new THREE.Box3(new THREE.Vector3(-12.5,-1,-14), new THREE.Vector3(-11.5,5,13)),
+      new THREE.Box3(new THREE.Vector3(11.5,-1,-14),  new THREE.Vector3(12.5,5,13)),
+      new THREE.Box3(new THREE.Vector3(-12,-1,-14),   new THREE.Vector3(12,5,-12.5)),
+      new THREE.Box3(new THREE.Vector3(-5,0,-11),     new THREE.Vector3(5,1.5,-5.5)),
+      new THREE.Box3(new THREE.Vector3(6.5,0,1.3),    new THREE.Vector3(11.5,2,2.8)),
+    ];
+    // Pre-allocated — ZERO new objects in the animation loop
+    const _camBox  = new THREE.Box3();
+    const _camSize = new THREE.Vector3(0.5,1.5,0.5);
+    const _prevPos = new THREE.Vector3();
+    const _moveDir = new THREE.Vector3();
+
+    // ── ANIMATION LOOP ────────────────────────────────────
+    // Hard cap at 30fps — prevents CPU/GPU spike on pointer lock
+    const TARGET_MS = 1000 / 30;
+    let frameCount    = 0;
+    let lastFrameTime = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (now - lastFrameTime < TARGET_MS) return;  // skip if too soon
+      lastFrameTime = now;
+      frameCount++;
+      const t = now * 0.001;
+
+      // Movement — always check keys, speed tuned for 30fps
+      if (controls.isLocked) {
+        const fw = (keys['KeyW'] || keys['ArrowUp'])    ? 1 : 0;
+        const bk = (keys['KeyS'] || keys['ArrowDown'])  ? 1 : 0;
+        const rt = (keys['KeyD'] || keys['ArrowRight']) ? 1 : 0;
+        const lt = (keys['KeyA'] || keys['ArrowLeft'])  ? 1 : 0;
+        const dx = rt - lt;
+        const dz = fw - bk;
+        if (dx !== 0 || dz !== 0) {
+          _prevPos.copy(camera.position);
+          if (dx !== 0) controls.moveRight(dx * 0.12);
+          if (dz !== 0) controls.moveForward(dz * 0.12);
+          camera.position.y = 1.7;
+          _camBox.setFromCenterAndSize(camera.position, _camSize);
+          for (const col of colliders) {
+            if (_camBox.intersectsBox(col)) { camera.position.copy(_prevPos); break; }
+          }
+        }
+      }
+
+      // LED update — every 5 frames
+      if (frameCount % 5 === 0) {
+        const tick = Math.floor(t*3);
+        for (let c=0; c<LED_COLS; c++) for (let r=0; r<LED_ROWS; r++) {
+          const idx = c*LED_ROWS+r;
+          const on  = Math.sin(t*3 + c*0.35 + r*0.6) > 0.15;
+          ledIM.setColorAt(idx, on ? LED_PAL[(c+r+tick) % LED_PAL.length] : _offColor);
+        }
+        ledIM.instanceColor.needsUpdate = true;
+      }
+
+      // String lights — every frame (cheap float math)
+      for (let i=0; i<stringLights.length; i++) {
+        stringLights[i].intensity = 0.8 + 0.28 * Math.sin(t*2.8 + i*1.4);
+      }
+
+      // Fire — every frame
+      for (let i=0; i<flames.length; i++) {
+        flames[i].position.y = flames[i].userData.baseY + 0.07*Math.sin(t*9 + flames[i].userData.phase);
+        flames[i].scale.x    = 0.85 + 0.2*Math.sin(t*7 + i*1.3);
+      }
+      fireGlow.intensity = 1.8 + 0.65*Math.sin(t*5.5);
+
+      // Stage spots — every 3 frames
+      if (frameCount % 3 === 0) {
+        const h = (t*0.04) % 1;
+        stageSpot.color.setHSL(0.33 + h*0.08, 0.85, 0.45);
+        stageSpot2.color.setHSL(0.40 + h*0.08, 0.85, 0.45);
+      }
+
+      // Jukebox pulse
+      jukeGlow.intensity = 1.0 + 0.5*Math.sin(t*3.2);
+
+      // Interaction raycast — every 4 frames
+      if (frameCount % 4 === 0 && controls.isLocked) {
+        camera.getWorldDirection(_rayDir);
+        raycaster.set(camera.position, _rayDir);
+        const hits = raycaster.intersectObjects(interactables, false);
+        if (hits.length > 0 && hits[0].distance < 5) {
+          nearTarget = hits[0].object.userData;
+          interactHint.style.display = 'block';
+        } else {
+          nearTarget = null;
+          interactHint.style.display = 'none';
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Warm up: render one static frame before the loop starts
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+    });
+  </script>
+</body>
+</html>

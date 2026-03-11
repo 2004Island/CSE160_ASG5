@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smith House | Backyard Concerts</title>
+  <style>
+/* ============================================================
+   SMITH HOUSE — Main Stylesheet
+   Dark night: deep black, greens, white
+   ============================================================ */
+
+:root {
+  --amber:    #3fb84f;
+  --amber-d:  #2a8a38;
+  --amber-l:  #5dfc7a;
+  --cream:    #0a1a0d;
+  --cream-d:  rgba(93,252,122,0.12);
+  --wood:     #060f08;
+  --wood-m:   #0d1f10;
+  --wood-l:   #163d1c;
+  --dark:     #020508;
+  --text:     #d0ecd8;
+  --text-m:   rgba(170,220,180,0.8);
+  --white:    #081408;
+
+  --ff-display: 'Oswald', 'Impact', sans-serif;
+  --ff-body:    'Share Tech Mono', monospace;
+  --ff-stamp:   'Share Tech Mono', monospace;
+
+  --nav-h: 64px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--ff-body);
+  background: #04080f;
+  color: #d0ecd8;
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+
+/* ── NAV ─────────────────────────────────────────────────── */
+.site-nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--nav-h);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.5rem;
+  background: rgba(4, 8, 15, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(93, 252, 122, 0.15);
+}
+
+.nav-logo {
+  font-family: var(--ff-stamp);
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  color: var(--amber-l);
+}
+
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+
+.nav-links a {
+  font-family: var(--ff-body);
+  font-size: 1rem;
+  color: var(--cream-d);
+  letter-spacing: 0.05em;
+  transition: color 0.2s;
+  position: relative;
+}
+
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -3px; left: 0; right: 0;
+  height: 1px;
+  background: #3fb84f;
+  transform: scaleX(0);
+  transition: transform 0.25s;
+}
+
+.nav-links a:hover,
+.nav-links a.active { color: var(--amber-l); }
+.nav-links a:hover::after,
+.nav-links a.active::after { transform: scaleX(1); }
+
+.nav-cta {
+  background: #2a7a3a !important;
+  color: #e0ffe8 !important;
+  padding: 0.35rem 1rem;
+  border-radius: 3px;
+  font-weight: 600;
+  transition: background 0.2s !important;
+}
+.nav-cta:hover { background: var(--amber-l) !important; }
+.nav-cta::after { display: none !important; }
+
+.nav-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--cream);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+/* ── HERO ─────────────────────────────────────────────────── */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--dark);
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background: #04080f;
+}
+
+.hero-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px;
+}
+
+
+
+/* Floating stars canvas */
+#starCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 2rem 1.5rem;
+  max-width: 780px;
+}
+
+.hero-eyebrow {
+  font-family: var(--ff-stamp);
+  font-size: 0.9rem;
+  letter-spacing: 0.25em;
+  color: #3fb84f;
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 1s ease both;
+}
+
+.hero-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 1s ease 0.15s both;
+}
+
+.title-line {
+  font-family: var(--ff-display);
+  color: #e8f8ff;
+  font-size: 2rem;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.05em;
+}
+
+.title-big {
+  font-size: clamp(3.5rem, 10vw, 7rem);
+  font-weight: 900;
+  font-style: normal;
+  color: #5dfc7a;
+  line-height: 1;
+  text-shadow: 0 0 60px rgba(93,252,122,0.25);
+}
+
+.hero-sub {
+  font-size: 1.25rem;
+  color: rgba(220, 240, 255, 0.75);
+  max-width: 500px;
+  margin: 0 auto 2.5rem;
+  animation: fadeUp 1s ease 0.3s both;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  animation: fadeUp 1s ease 0.45s both;
+}
+
+.hero-scroll-hint {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgba(200,235,210,0.35);
+  font-family: var(--ff-stamp);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  animation: fadeUp 1s ease 1s both;
+}
+
+.scroll-line {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, rgba(93,252,122,0.18), transparent);
+  animation: scrollPulse 2s ease infinite;
+}
+@keyframes scrollPulse {
+  0%,100% { transform: scaleY(1); opacity: 0.5; }
+  50%      { transform: scaleY(0.5); opacity: 1; }
+}
+
+/* ── BUTTONS ─────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 2rem;
+  font-family: var(--ff-stamp);
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  border-radius: 4px;
+  transition: all 0.2s;
+  cursor: pointer;
+  border: none;
+}
+
+.btn-primary {
+  background: #2a7a3a;
+  color: #e0ffe8;
+  box-shadow: 0 4px 20px rgba(93,252,122,0.3);
+}
+.btn-primary:hover {
+  background: var(--amber-l);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 30px rgba(93,252,122,0.35);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--cream);
+  border: 1.5px solid rgba(93,252,122,0.18);
+}
+.btn-secondary:hover {
+  border-color: #3fb84f;
+  color: var(--amber-l);
+  transform: translateY(-2px);
+}
+
+/* ── FEATURES ─────────────────────────────────────────────── */
+.features {
+  padding: 6rem 2rem;
+  background: var(--cream);
+}
+
+.features-grid {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 2rem;
+}
+
+.feature-card {
+  background: #081408;
+  border: 1px solid rgba(93,252,122,0.1);
+  border-radius: 8px;
+  padding: 2.5rem 2rem;
+  text-align: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #1a5a28, #5dfc7a);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+
+.feature-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(20,60,30,0.15); }
+.feature-card:hover::before { transform: scaleX(1); }
+
+.feature-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+
+.feature-card h3 {
+  font-family: var(--ff-display);
+  font-size: 1.5rem;
+  color: #5dfc7a;
+  margin-bottom: 0.75rem;
+}
+
+.feature-card p { color: rgba(170,220,180,0.8); font-size: 1rem; }
+
+/* ── CTA BANNER ───────────────────────────────────────────── */
+.cta-banner {
+  background: #060f08;
+  padding: 5rem 2rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(93,252,122,0.08) 0%, transparent 70%);
+}
+
+.cta-content { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; }
+
+.cta-content h2 {
+  font-family: var(--ff-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  color: #5dfc7a;
+  margin-bottom: 1rem;
+}
+
+.cta-content p {
+  color: rgba(180,225,190,0.8);
+  font-size: 1.15rem;
+  margin-bottom: 2rem;
+}
+
+/* ── FOOTER ───────────────────────────────────────────────── */
+.site-footer {
+  background: #020508;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.footer-inner { max-width: 600px; margin: 0 auto; }
+
+.footer-logo {
+  font-family: var(--ff-stamp);
+  font-size: 1.5rem;
+  letter-spacing: 0.2em;
+  color: #3fb84f;
+  margin-bottom: 0.5rem;
+}
+
+.footer-tagline {
+  font-style: italic;
+  color: rgba(200,235,210,0.5);
+  margin-bottom: 1.5rem;
+}
+
+.footer-nav {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.footer-nav a {
+  color: rgba(200,235,210,0.6);
+  font-family: var(--ff-stamp);
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  transition: color 0.2s;
+}
+.footer-nav a:hover { color: #3fb84f; }
+
+.footer-copy {
+  color: rgba(200,235,210,0.2);
+  font-size: 0.8rem;
+}
+
+/* ── INNER PAGE HERO ──────────────────────────────────────── */
+.page-hero {
+  padding: calc(var(--nav-h) + 4rem) 2rem 4rem;
+  background: var(--wood);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.page-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center bottom, rgba(93,252,122,0.12) 0%, transparent 60%);
+}
+.page-hero h1 {
+  font-family: var(--ff-display);
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  color: #5dfc7a;
+  position: relative;
+  z-index: 1;
+}
+.page-hero p {
+  color: rgba(180,225,190,0.75);
+  font-size: 1.2rem;
+  font-style: italic;
+  margin-top: 0.75rem;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── CONTENT SECTIONS ─────────────────────────────────────── */
+.content-section {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 5rem 2rem;
+}
+
+.section-label {
+  font-family: var(--ff-stamp);
+  font-size: 0.8rem;
+  letter-spacing: 0.3em;
+  color: #3fb84f;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.section-title {
+  font-family: var(--ff-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  color: #5dfc7a;
+  margin-bottom: 1.5rem;
+  line-height: 1.2;
+}
+
+/* ── ANIMATIONS ────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── RESPONSIVE ────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .nav-toggle { display: block; }
+  .nav-links.open {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: var(--nav-h); left: 0; right: 0;
+    background: var(--dark);
+    padding: 1.5rem;
+    gap: 1rem;
+    border-bottom: 1px solid rgba(93,252,122,0.12);
+  }
+}
+
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+</head>
+<body class="home-page">
+
+  <!-- NAV -->
+  <nav class="site-nav">
+    <a href="index.html" class="nav-logo">SMITH HOUSE</a>
+    <ul class="nav-links">
+      <li><a href="index.html" class="active">Home</a></li>
+      <li><a href="pages/experience.html">The Backyard</a></li>
+      <li><a href="pages/about.html">About</a></li>
+      <li><a href="pages/gallery.html">Gallery</a></li>
+      <li><a href="pages/booking.html" class="nav-cta">Book Us</a></li>
+    </ul>
+    <button class="nav-toggle" aria-label="Menu">☰</button>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg">
+      <canvas id="starCanvas"></canvas>
+    </div>
+
+    <div class="hero-content">
+      <p class="hero-eyebrow">Live Music • Good Drinks • Good People</p>
+      <h1 class="hero-title">
+        <span class="title-line">Welcome to</span>
+        <span class="title-line title-big">Smith House</span>
+      </h1>
+      <p class="hero-sub">Backyard concerts under the stars. Pull up a chair, grab a drink, and stay a while.</p>
+      <div class="hero-actions">
+        <a href="pages/experience.html" class="btn btn-primary">
+          <span class="btn-icon">🎮</span> Explore the Backyard
+        </a>
+        <a href="pages/booking.html" class="btn btn-secondary">Book Your Band</a>
+      </div>
+    </div>
+
+    <div class="hero-scroll-hint">
+      <span>scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features">
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🎸</div>
+        <h3>Live Music</h3>
+        <p>Real artists, real sound. From acoustic sets to full band blowouts — every weekend has something special.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🍺</div>
+        <h3>The Bar</h3>
+        <p>Cold drinks, good vibes. Craft beers, cocktails, and always a cold one waiting for you at the bar counter.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌿</div>
+        <h3>The Backyard</h3>
+        <p>String lights, a proper stage, and enough room to dance. This ain't your average house party.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>Cornhole & Games</h3>
+        <p>Show up early, warm up with a few rounds of cornhole, and settle in for the show.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA BANNER -->
+  <section class="cta-banner">
+    <div class="cta-content">
+      <h2>Want to play Smith House?</h2>
+      <p>We're always looking for artists who vibe with our crowd. Send us a message and let's make it happen.</p>
+      <a href="pages/booking.html" class="btn btn-primary">Get in Touch</a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-logo">SMITH HOUSE</p>
+      <p class="footer-tagline">Backyard concerts done right.</p>
+      <nav class="footer-nav">
+        <a href="pages/experience.html">Explore</a>
+        <a href="pages/about.html">About</a>
+        <a href="pages/gallery.html">Gallery</a>
+        <a href="pages/booking.html">Booking</a>
+      </nav>
+      <p class="footer-copy">© 2025 Smith House. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+// Mobile nav toggle
+const toggle = document.querySelector('.nav-toggle');
+const links  = document.querySelector('.nav-links');
+if (toggle && links) {
+  toggle.addEventListener('click', () => links.classList.toggle('open'));
+}
+</script>
+
+  <script>
+  // Floating star field for hero
+  (function() {
+    const canvas = document.getElementById('starCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let W, H, stars = [];
+
+    function resize() {
+      W = canvas.width  = canvas.offsetWidth;
+      H = canvas.height = canvas.offsetHeight;
+    }
+
+    function initStars() {
+      stars = [];
+      const count = Math.floor((W * H) / 4000);
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x:     Math.random() * W,
+          y:     Math.random() * H,
+          r:     Math.random() * 1.4 + 0.3,
+          alpha: Math.random() * 0.6 + 0.2,
+          speed: Math.random() * 0.015 + 0.005,
+          phase: Math.random() * Math.PI * 2,
+          drift: (Math.random() - 0.5) * 0.05,
+        });
+      }
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      for (const s of stars) {
+        const twinkle = s.alpha + 0.25 * Math.sin(t * s.speed * 60 + s.phase);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${Math.max(0, Math.min(1, twinkle))})`;
+        ctx.fill();
+        // gentle drift
+        s.x += s.drift;
+        if (s.x < -2) s.x = W + 2;
+        if (s.x > W + 2) s.x = -2;
+      }
+    }
+
+    let last = 0;
+    function loop(t) {
+      requestAnimationFrame(loop);
+      if (t - last < 33) return; // ~30fps cap
+      last = t;
+      draw(t);
+    }
+
+    resize();
+    initStars();
+    window.addEventListener('resize', () => { resize(); initStars(); });
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
